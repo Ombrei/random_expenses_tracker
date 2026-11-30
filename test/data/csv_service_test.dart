@@ -53,7 +53,7 @@ void main() {
         id: 'tx_2',
         type: TransactionType.transfer,
         amountMinor: 200000,
-        accountId: 'acc_bpi',
+        accountId: 'acc_bank',
         toAccountId: 'acc_ewallet',
         date: DateTime(2026, 11, 28),
         note: 'GCash top-up',
@@ -111,7 +111,7 @@ not-a-date,Broken Row,-50.00
     final result = await csvService.buildTransactionsFromCsv(
       preview: preview,
       mapping: preview.suggestedMapping,
-      defaultAccountId: 'acc_bpi',
+      defaultAccountId: 'acc_bank',
       existingAccounts: accounts,
       resolveCategory: (name, type) =>
           categoryRepo.findOrCreateByName(name: name, type: type),

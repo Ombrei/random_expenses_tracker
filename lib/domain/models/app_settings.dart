@@ -39,8 +39,8 @@ class AppSettings {
     this.currencySymbol = '₱',
     this.themeMode = ThemeMode.system,
     this.cycleType = BudgetCycleType.semiMonthly,
-    this.payday1 = 13,
-    this.payday2 = 28,
+    this.payday1 = 15,
+    this.payday2 = 30,
     this.monthStartDay = 1,
   });
 

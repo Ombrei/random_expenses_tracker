@@ -5,12 +5,12 @@ An offline-first personal finance tracker built with **Flutter**, **Material 3**
 ## Key Features
 
 ### Payday-Aligned Budgeting & Expense Summaries
-- **Semi-Monthly Payday Cycles:** Built around customizable payday dates (defaulting to the **13th & 28th** of each month), plus support for **Monthly (custom start day)** and **Calendar Month** cycles.
+- **Semi-Monthly Payday Cycles:** Built around customizable payday dates (defaulting to the **15th & 30th** of each month), plus support for **Monthly (custom start day)** and **Calendar Month** cycles.
 - **Payday Countdown & Daily Safe-to-Spend:** Tracks days remaining until the next payday and computes how much you can safely spend per day to stay within budget.
-- **One-Click Payday Expense Summary:** Instant breakdown of all expenses per payday period—including total spend, average daily spend, net leftover, ranked category totals, allowances subtotal, wallet breakdown, and one-tap **Copy / Share** plain-text reports.
+- **One-Click Payday Expense Summary:** Instant breakdown of all expenses per payday period—including total spend, average daily spend, net leftover, ranked category totals, wallet breakdown, and one-tap **Copy / Share** plain-text reports.
 
 ### Multiple Wallets & Philippine Bank Presets
-- **Starter Wallets:** Pre-configured with **BPI**, **UnionBank**, **MariBank**, **GCash**, **Cash**, and **Credit Card**.
+- **Starter Wallets:** Pre-configured with **Cash**, **Bank Account**, **E-Wallet**, and **Credit Card**, ready to use or customize right away.
 - **27 Philippine Bank & E-Wallet Presets:** Searchable wallet picker with distinctive brand-colored logo badges across major PH traditional banks (**BPI, UnionBank, BDO, Metrobank, LandBank, PNB, Security Bank, RCBC, China Bank, EastWest, PSBank, AUB, DBP**), BSP-licensed digital banks (**MariBank, GoTyme Bank, Maya Bank, CIMB Bank, Tonik, UNO Bank, OwnBank, Netbank, OFBank**), and e-wallets (**GCash, Maya, ShopeePay, GrabPay, Coins.ph**), plus custom wallets.
 - **Live Computed Balances & Transfers:** Account balances are computed directly in SQLite from opening balances, income, expenses, and wallet-to-wallet transfers. Unused wallets can be permanently removed, while wallets with transaction history are safely archived and restorable.
 
@@ -21,10 +21,10 @@ An offline-first personal finance tracker built with **Flutter**, **Material 3**
 - **Variable Bill Payments:** Supports editable monthly amounts when marking bills paid (ideal for variable utilities like electricity and water), automatically logging an expense under **Bills & Utilities** and advancing the due date to next month.
 
 ### Fast Logging, Budgets & Recurring Schedules
-- **Quick-Add Transactions:** Log **Expenses**, **Income**, and **Transfers** with customizable categories (including separate individual allowance categories), multi-select `#tags` (with inline tag creation), dates/times, and notes.
+- **Quick-Add Transactions:** Log **Expenses**, **Income**, and **Transfers** with customizable categories, multi-select `#tags` (with inline tag creation), dates/times, and notes.
 - **Searchable Ledger:** Filter transactions by pay period or all time, transaction type, wallet, category, tag, or search text, with swipe-to-delete and Undo.
 - **Overall & Category Budgets:** Set pay-period spending limits with configurable warning thresholds (default `80%`) and visual status indicators.
-- **Recurring Transactions & Subscriptions:** Supports Daily, Weekly, Bi-weekly, **Semi-monthly (e.g., 13th & 28th)**, Monthly, and Yearly schedules. Due items auto-post on app launch with a dismissible Home banner and one-tap **Undo**.
+- **Recurring Transactions & Subscriptions:** Supports Daily, Weekly, Bi-weekly, **Semi-monthly (e.g., 15th & 30th)**, Monthly, and Yearly schedules. Due items auto-post on app launch with a dismissible Home banner and one-tap **Undo**.
 
 ### Analytics & Data Portability
 - **Interactive Charts (`fl_chart`):** Category spending donut chart with ranked percentages and a 6-period income vs. expenses cash-flow bar chart.

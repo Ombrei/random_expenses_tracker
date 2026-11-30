@@ -29,7 +29,7 @@ void main() {
     addTearDown(() async => db.close());
 
     await tester.pumpWidget(
-      FinanceTrackerApp(appDatabase: db, nowOverride: DateTime(2026, 11, 29)),
+      FinanceTrackerApp(appDatabase: db),
     );
 
     await _pumpWithAsyncDb(tester, cycles: 22);
@@ -74,10 +74,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Enter an amount greater than 0'), findsOneWidget);
 
-    // Select Allowance - Kurt, enter amount, and save
-    final kurtChip = find.text('Allowance - Kurt');
-    await tester.ensureVisible(kurtChip);
-    await tester.tap(kurtChip);
+    // Select Transport, enter amount, and save
+    final transportChip = find.text('Transport');
+    await tester.ensureVisible(transportChip);
+    await tester.tap(transportChip);
     await tester.pump();
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '250');
@@ -91,8 +91,7 @@ void main() {
     await tester.tap(find.text('Payday Expense Summary'));
     await _pumpWithAsyncDb(tester, cycles: 10);
     expect(find.text('Total Expenses This Payday'), findsOneWidget);
-    expect(find.text('Allowances'), findsOneWidget);
-    expect(find.text('Allowance - Kurt'), findsWidgets);
+    expect(find.text('Transport'), findsWidgets);
     expect(find.text('Expenses by Category'), findsOneWidget);
 
     // Back to Home and verify Loans & Bills hub opens

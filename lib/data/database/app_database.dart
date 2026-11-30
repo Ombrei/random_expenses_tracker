@@ -54,135 +54,10 @@ class AppDatabase {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 2) {
-      const removedIds = <String>[
-        'cat_transport',
-        'cat_rent',
-        'cat_shopping',
-        'cat_fun',
-        'cat_care',
-      ];
-      for (final id in removedIds) {
-        final txRefs = await db.rawQuery(
-          'SELECT COUNT(*) AS cnt FROM ${DbTables.transactions} '
-          'WHERE category_id = ?',
-          <Object?>[id],
-        );
-        final recRefs = await db.rawQuery(
-          'SELECT COUNT(*) AS cnt FROM ${DbTables.recurringRules} '
-          'WHERE category_id = ?',
-          <Object?>[id],
-        );
-        final count =
-            ((txRefs.first['cnt'] as num?)?.toInt() ?? 0) +
-            ((recRefs.first['cnt'] as num?)?.toInt() ?? 0);
-        if (count == 0) {
-          await db.delete(
-            DbTables.categories,
-            where: 'id = ?',
-            whereArgs: <Object?>[id],
-          );
-        } else {
-          await db.update(
-            DbTables.categories,
-            <String, Object?>{'is_archived': 1},
-            where: 'id = ?',
-            whereArgs: <Object?>[id],
-          );
-        }
-      }
-
-      final allowances = <(String id, String name, int color, int order)>[
-        ('cat_allowance_kurt', 'Allowance - Kurt', 0xFF1565C0, 5),
-        ('cat_allowance_kane', 'Allowance - Kane', 0xFF00838F, 6),
-        ('cat_allowance_kirsten', 'Allowance - Kirsten', 0xFFC2185B, 7),
-        ('cat_allowance_kylie', 'Allowance - Kylie', 0xFF7B1FA2, 8),
-        ('cat_allowance_sam', 'Allowance - Sam', 0xFFD84315, 9),
-      ];
-      for (final item in allowances) {
-        await db.insert(DbTables.categories, <String, Object?>{
-          'id': item.$1,
-          'name': item.$2,
-          'type': 'expense',
-          'icon_code': Icons.person_outline.codePoint,
-          'color_value': item.$3,
-          'is_archived': 0,
-          'sort_order': item.$4,
-        }, conflictAlgorithm: ConflictAlgorithm.ignore);
-      }
-    }
-
     if (oldVersion < 3) {
       await db.execute(
         'ALTER TABLE ${DbTables.accounts} ADD COLUMN brand_key TEXT NULL',
       );
-
-      final bankAdditions = <Map<String, Object?>>[
-        <String, Object?>{
-          'id': 'acc_bpi',
-          'name': 'BPI',
-          'type': 'bank',
-          'initial_balance_minor': 0,
-          'icon_code': Icons.account_balance_outlined.codePoint,
-          'color_value': 0xFFB11116,
-          'brand_key': 'bpi',
-          'is_archived': 0,
-          'sort_order': 1,
-        },
-        <String, Object?>{
-          'id': 'acc_unionbank',
-          'name': 'UnionBank',
-          'type': 'bank',
-          'initial_balance_minor': 0,
-          'icon_code': Icons.account_balance_outlined.codePoint,
-          'color_value': 0xFFF37021,
-          'brand_key': 'unionbank',
-          'is_archived': 0,
-          'sort_order': 2,
-        },
-        <String, Object?>{
-          'id': 'acc_maribank',
-          'name': 'MariBank',
-          'type': 'bank',
-          'initial_balance_minor': 0,
-          'icon_code': Icons.account_balance_outlined.codePoint,
-          'color_value': 0xFFF4511E,
-          'brand_key': 'maribank',
-          'is_archived': 0,
-          'sort_order': 3,
-        },
-      ];
-      for (final row in bankAdditions) {
-        await db.insert(
-          DbTables.accounts,
-          row,
-          conflictAlgorithm: ConflictAlgorithm.ignore,
-        );
-      }
-
-      // Upgrade starter E-Wallet label to branded GCash if untouched
-      await db.update(DbTables.accounts, <String, Object?>{
-        'name': 'GCash',
-        'color_value': 0xFF007DFE,
-        'brand_key': 'gcash',
-        'sort_order': 4,
-      }, where: "id = 'acc_ewallet' AND name = 'E-Wallet (GCash / Maya)'");
-
-      // Remove legacy generic Bank Account if unused so BPI/UnionBank/MariBank shine
-      final txRefs = await db.rawQuery(
-        'SELECT COUNT(*) AS cnt FROM ${DbTables.transactions} '
-        "WHERE account_id = 'acc_bank' OR to_account_id = 'acc_bank'",
-      );
-      final recRefs = await db.rawQuery(
-        'SELECT COUNT(*) AS cnt FROM ${DbTables.recurringRules} '
-        "WHERE account_id = 'acc_bank' OR to_account_id = 'acc_bank'",
-      );
-      final refCount =
-          ((txRefs.first['cnt'] as num?)?.toInt() ?? 0) +
-          ((recRefs.first['cnt'] as num?)?.toInt() ?? 0);
-      if (refCount == 0) {
-        await db.delete(DbTables.accounts, where: "id = 'acc_bank'");
-      }
     }
 
     if (oldVersion < 4) {
@@ -194,7 +69,7 @@ class AppDatabase {
         'icon_code': Icons.request_quote_outlined.codePoint,
         'color_value': 0xFFAD1457,
         'is_archived': 0,
-        'sort_order': 5,
+        'sort_order': 10,
       }, conflictAlgorithm: ConflictAlgorithm.ignore);
     }
   }
@@ -392,48 +267,26 @@ class AppDatabase {
         'sort_order': 0,
       },
       <String, Object?>{
-        'id': 'acc_bpi',
-        'name': 'BPI',
+        'id': 'acc_bank',
+        'name': 'Bank Account',
         'type': 'bank',
         'initial_balance_minor': 0,
         'icon_code': Icons.account_balance_outlined.codePoint,
-        'color_value': 0xFFB11116,
-        'brand_key': 'bpi',
+        'color_value': 0xFF1565C0,
+        'brand_key': null,
         'is_archived': 0,
         'sort_order': 1,
       },
       <String, Object?>{
-        'id': 'acc_unionbank',
-        'name': 'UnionBank',
-        'type': 'bank',
-        'initial_balance_minor': 0,
-        'icon_code': Icons.account_balance_outlined.codePoint,
-        'color_value': 0xFFF37021,
-        'brand_key': 'unionbank',
-        'is_archived': 0,
-        'sort_order': 2,
-      },
-      <String, Object?>{
-        'id': 'acc_maribank',
-        'name': 'MariBank',
-        'type': 'bank',
-        'initial_balance_minor': 0,
-        'icon_code': Icons.account_balance_outlined.codePoint,
-        'color_value': 0xFFF4511E,
-        'brand_key': 'maribank',
-        'is_archived': 0,
-        'sort_order': 3,
-      },
-      <String, Object?>{
         'id': 'acc_ewallet',
-        'name': 'GCash',
+        'name': 'E-Wallet',
         'type': 'e_wallet',
         'initial_balance_minor': 0,
         'icon_code': Icons.account_balance_wallet_outlined.codePoint,
         'color_value': 0xFF007DFE,
-        'brand_key': 'gcash',
+        'brand_key': null,
         'is_archived': 0,
-        'sort_order': 4,
+        'sort_order': 2,
       },
       <String, Object?>{
         'id': 'acc_credit',
@@ -444,7 +297,7 @@ class AppDatabase {
         'color_value': 0xFF6A1B9A,
         'brand_key': null,
         'is_archived': 0,
-        'sort_order': 5,
+        'sort_order': 3,
       },
     ];
     for (final row in accounts) {
@@ -462,48 +315,28 @@ class AppDatabase {
             0xFF2E7D32,
           ),
           (
+            'cat_transport',
+            'Transport',
+            Icons.directions_car_outlined,
+            0xFF1565C0,
+          ),
+          (
             'cat_bills',
             'Bills & Utilities',
             Icons.receipt_long_outlined,
             0xFF00838F,
           ),
+          ('cat_rent', 'Housing & Rent', Icons.home_outlined, 0xFF4E342E),
+          ('cat_shopping', 'Shopping', Icons.shopping_bag_outlined, 0xFF7B1FA2),
+          ('cat_fun', 'Entertainment', Icons.movie_outlined, 0xFFC2185B),
           ('cat_health', 'Health', Icons.medical_services_outlined, 0xFFC62828),
+          ('cat_care', 'Personal Care', Icons.spa_outlined, 0xFFD84315),
           ('cat_subs', 'Subscriptions', Icons.autorenew_outlined, 0xFF283593),
           (
             'cat_loans',
             'Loans & Debt',
             Icons.request_quote_outlined,
             0xFFAD1457,
-          ),
-          (
-            'cat_allowance_kurt',
-            'Allowance - Kurt',
-            Icons.person_outline,
-            0xFF1565C0,
-          ),
-          (
-            'cat_allowance_kane',
-            'Allowance - Kane',
-            Icons.person_outline,
-            0xFF00838F,
-          ),
-          (
-            'cat_allowance_kirsten',
-            'Allowance - Kirsten',
-            Icons.person_outline,
-            0xFFC2185B,
-          ),
-          (
-            'cat_allowance_kylie',
-            'Allowance - Kylie',
-            Icons.person_outline,
-            0xFF7B1FA2,
-          ),
-          (
-            'cat_allowance_sam',
-            'Allowance - Sam',
-            Icons.person_outline,
-            0xFFD84315,
           ),
           ('cat_misc', 'Misc', Icons.category_outlined, 0xFF546E7A),
         ];
@@ -570,14 +403,14 @@ class AppDatabase {
       });
     }
 
-    // Default settings (PHP ₱, Semi-monthly 13th & 28th, System theme)
+    // Default settings (PHP ₱, Semi-monthly 15th & 30th, System theme)
     final defaultSettings = <String, String>{
       DbSettingsKeys.currencyCode: 'PHP',
       DbSettingsKeys.currencySymbol: '₱',
       DbSettingsKeys.themeMode: 'system',
       DbSettingsKeys.cycleType: 'semi_monthly',
-      DbSettingsKeys.payday1: '13',
-      DbSettingsKeys.payday2: '28',
+      DbSettingsKeys.payday1: '15',
+      DbSettingsKeys.payday2: '30',
       DbSettingsKeys.monthStartDay: '1',
     };
     defaultSettings.forEach((key, value) {

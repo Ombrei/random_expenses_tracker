@@ -48,49 +48,47 @@ void main() {
   });
 
   test(
-    'seeds PHP settings, semi-monthly 13/28 cycle, accounts, categories, tags',
+    'seeds PHP settings, semi-monthly 15/30 cycle, generic accounts, categories, tags',
     () async {
       final settings = await settingsRepo.loadSettings();
       expect(settings.currencyCode, 'PHP');
       expect(settings.currencySymbol, '₱');
       expect(settings.cycleType, BudgetCycleType.semiMonthly);
-      expect(settings.payday1, 13);
-      expect(settings.payday2, 28);
+      expect(settings.payday1, 15);
+      expect(settings.payday2, 30);
 
       final accounts = await accountRepo.getAccounts();
-      expect(accounts.length, 6);
+      expect(accounts.length, 4);
       final accountNames = accounts.map((a) => a.name).toSet();
       expect(
         accountNames,
-        containsAll(<String>['Cash', 'BPI', 'UnionBank', 'MariBank', 'GCash']),
+        containsAll(<String>['Cash', 'Bank Account', 'E-Wallet', 'Credit Card']),
       );
-      expect(accounts.firstWhere((a) => a.id == 'acc_bpi').brandKey, 'bpi');
-      expect(
-        accounts.firstWhere((a) => a.id == 'acc_unionbank').brandKey,
-        'unionbank',
-      );
-      expect(
-        accounts.firstWhere((a) => a.id == 'acc_maribank').brandKey,
-        'maribank',
-      );
+      expect(accounts.every((a) => a.brandKey == null), isTrue);
 
       final categories = await categoryRepo.getCategories();
       final categoryNames = categories.map((c) => c.name).toSet();
       expect(
         categoryNames,
         containsAll(<String>[
-          'Allowance - Kurt',
-          'Allowance - Kane',
-          'Allowance - Kirsten',
-          'Allowance - Kylie',
-          'Allowance - Sam',
+          'Food & Dining',
+          'Groceries',
+          'Transport',
+          'Bills & Utilities',
+          'Housing & Rent',
+          'Shopping',
+          'Entertainment',
+          'Health',
+          'Personal Care',
+          'Subscriptions',
+          'Loans & Debt',
+          'Misc',
         ]),
       );
-      expect(categoryNames, isNot(contains('Transport')));
-      expect(categoryNames, isNot(contains('Rent / Housing')));
-      expect(categoryNames, isNot(contains('Shopping')));
-      expect(categoryNames, isNot(contains('Entertainment')));
-      expect(categoryNames, isNot(contains('Personal Care')));
+      expect(
+        categoryNames.any((name) => name.toLowerCase().startsWith('allowance')),
+        isFalse,
+      );
 
       final tags = await tagRepo.getTags();
       expect(tags.length, greaterThanOrEqualTo(3));
@@ -102,13 +100,13 @@ void main() {
     () async {
       final now = DateTime(2026, 11, 29, 10);
 
-      // Income ₱30,000 into BPI
+      // Income ₱30,000 into Bank Account
       await transactionRepo.upsert(
         FinanceTransaction(
           id: 'tx_1',
           type: TransactionType.income,
           amountMinor: 3000000,
-          accountId: 'acc_bpi',
+          accountId: 'acc_bank',
           categoryId: 'cat_salary',
           date: now,
           tagIds: const <String>['tag_work'],
@@ -116,13 +114,13 @@ void main() {
         ),
       );
 
-      // Transfer ₱5,000 from BPI to cash
+      // Transfer ₱5,000 from Bank Account to cash
       await transactionRepo.upsert(
         FinanceTransaction(
           id: 'tx_2',
           type: TransactionType.transfer,
           amountMinor: 500000,
-          accountId: 'acc_bpi',
+          accountId: 'acc_bank',
           toAccountId: 'acc_cash',
           date: now,
           createdAt: now,
@@ -144,17 +142,17 @@ void main() {
       );
 
       var balances = await accountRepo.getAccountsWithBalances();
-      final bank = balances.firstWhere((b) => b.account.id == 'acc_bpi');
+      final bank = balances.firstWhere((b) => b.account.id == 'acc_bank');
       final cash = balances.firstWhere((b) => b.account.id == 'acc_cash');
 
       expect(bank.balanceMinor, 2500000);
       expect(cash.balanceMinor, 474950);
 
-      // Delete transfer -> BPI returns to 3000000, cash drops to -25050
+      // Delete transfer -> Bank Account returns to 3000000, cash drops to -25050
       await transactionRepo.delete('tx_2');
       balances = await accountRepo.getAccountsWithBalances();
       expect(
-        balances.firstWhere((b) => b.account.id == 'acc_bpi').balanceMinor,
+        balances.firstWhere((b) => b.account.id == 'acc_bank').balanceMinor,
         3000000,
       );
       expect(
@@ -189,20 +187,20 @@ void main() {
       // Wallet with transactions is archived rather than deleted
       await transactionRepo.upsert(
         FinanceTransaction(
-          id: 'tx_mari',
+          id: 'tx_ewallet',
           type: TransactionType.expense,
           amountMinor: 15000,
-          accountId: 'acc_maribank',
+          accountId: 'acc_ewallet',
           categoryId: 'cat_food',
           date: DateTime(2026, 11, 29),
           createdAt: DateTime(2026, 11, 29),
         ),
       );
-      final mariDeleted = await accountRepo.removeAccount('acc_maribank');
-      expect(mariDeleted, isFalse);
-      final mariAfter = await accountRepo.getById('acc_maribank');
-      expect(mariAfter, isNotNull);
-      expect(mariAfter!.isArchived, isTrue);
+      final ewalletDeleted = await accountRepo.removeAccount('acc_ewallet');
+      expect(ewalletDeleted, isFalse);
+      final ewalletAfter = await accountRepo.getById('acc_ewallet');
+      expect(ewalletAfter, isNotNull);
+      expect(ewalletAfter!.isArchived, isTrue);
     },
   );
 
@@ -260,191 +258,65 @@ void main() {
     },
   );
 
-  test('upgrades v1 database to v2: adds 5 allowances, deletes unused removed categories, archives referenced ones', () async {
-    final tempPath =
-        '${await databaseFactoryFfi.getDatabasesPath()}/test_upgrade_v1_v2_${DateTime.now().microsecondsSinceEpoch}.db';
-    addTearDown(() async {
-      await databaseFactoryFfi.deleteDatabase(tempPath);
-    });
+  test(
+    'upgrades v1 database to v4: adds brand_key, loans/bills tables, and Loans & Debt category without removing user categories',
+    () async {
+      final tempPath =
+          '${await databaseFactoryFfi.getDatabasesPath()}/test_upgrade_v1_v4_${DateTime.now().microsecondsSinceEpoch}.db';
+      addTearDown(() async {
+        await databaseFactoryFfi.deleteDatabase(tempPath);
+      });
 
-    // Create a minimal v1 database with old categories and one transaction on cat_transport.
-    final v1 = await databaseFactoryFfi.openDatabase(
-      tempPath,
-      options: OpenDatabaseOptions(
-        version: 1,
-        onCreate: (rawDb, version) async {
-          await rawDb.execute(
-            'CREATE TABLE accounts (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, initial_balance_minor INTEGER NOT NULL DEFAULT 0, icon_code INTEGER NOT NULL, color_value INTEGER NOT NULL, is_archived INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0)',
-          );
-          await rawDb.execute(
-            'CREATE TABLE categories (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, icon_code INTEGER NOT NULL, color_value INTEGER NOT NULL, is_archived INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0)',
-          );
-          await rawDb.execute(
-            'CREATE TABLE transactions (id TEXT PRIMARY KEY, type TEXT NOT NULL, amount_minor INTEGER NOT NULL, account_id TEXT NOT NULL, to_account_id TEXT NULL, category_id TEXT NULL, date_millis INTEGER NOT NULL, note TEXT NOT NULL DEFAULT "", recurring_rule_id TEXT NULL, auto_post_batch_id TEXT NULL, created_at_millis INTEGER NOT NULL)',
-          );
-          await rawDb.execute(
-            'CREATE TABLE recurring_rules (id TEXT PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, amount_minor INTEGER NOT NULL, account_id TEXT NOT NULL, to_account_id TEXT NULL, category_id TEXT NULL, frequency TEXT NOT NULL, day_of_month INTEGER NOT NULL, second_day_of_month INTEGER NULL, next_run_millis INTEGER NOT NULL, is_active INTEGER NOT NULL DEFAULT 1, last_auto_posted_millis INTEGER NULL, note TEXT NOT NULL DEFAULT "")',
-          );
-          await rawDb.insert('accounts', <String, Object?>{
-            'id': 'acc_cash',
-            'name': 'Cash',
-            'type': 'cash',
-            'initial_balance_minor': 0,
-            'icon_code': 1,
-            'color_value': 0xFF2E7D32,
-            'is_archived': 0,
-            'sort_order': 0,
-          });
-          for (final id in <String>[
-            'cat_transport',
-            'cat_rent',
-            'cat_shopping',
-            'cat_fun',
-            'cat_care',
-          ]) {
-            await rawDb.insert('categories', <String, Object?>{
-              'id': id,
-              'name': id,
-              'type': 'expense',
+      final v1 = await databaseFactoryFfi.openDatabase(
+        tempPath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (rawDb, version) async {
+            await rawDb.execute(
+              'CREATE TABLE accounts (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, initial_balance_minor INTEGER NOT NULL DEFAULT 0, icon_code INTEGER NOT NULL, color_value INTEGER NOT NULL, is_archived INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0)',
+            );
+            await rawDb.execute(
+              'CREATE TABLE categories (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, icon_code INTEGER NOT NULL, color_value INTEGER NOT NULL, is_archived INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0)',
+            );
+            await rawDb.insert('accounts', <String, Object?>{
+              'id': 'acc_cash',
+              'name': 'Cash',
+              'type': 'cash',
+              'initial_balance_minor': 0,
               'icon_code': 1,
-              'color_value': 0xFF000000,
+              'color_value': 0xFF2E7D32,
               'is_archived': 0,
               'sort_order': 0,
             });
-          }
-          await rawDb.insert('transactions', <String, Object?>{
-            'id': 'tx_legacy',
-            'type': 'expense',
-            'amount_minor': 5000,
-            'account_id': 'acc_cash',
-            'category_id': 'cat_transport',
-            'date_millis': DateTime(2026, 11, 29).millisecondsSinceEpoch,
-            'note': 'Grab',
-            'created_at_millis': DateTime(2026, 11, 29).millisecondsSinceEpoch,
-          });
-        },
-      ),
-    );
-    await v1.close();
-
-    final upgradedDb = AppDatabase(
-      databaseFactoryOverride: databaseFactoryFfi,
-      databasePathOverride: tempPath,
-    );
-    addTearDown(() async => upgradedDb.close());
-    final upgradedCatRepo = CategoryRepository(appDatabase: upgradedDb);
-
-    final activeCats = await upgradedCatRepo.getCategories();
-    final activeNames = activeCats.map((c) => c.name).toSet();
-    expect(
-      activeNames,
-      containsAll(<String>[
-        'Allowance - Kurt',
-        'Allowance - Kane',
-        'Allowance - Kirsten',
-        'Allowance - Kylie',
-        'Allowance - Sam',
-      ]),
-    );
-    expect(activeCats.any((c) => c.id == 'cat_transport'), isFalse);
-
-    final allCats = await upgradedCatRepo.getCategories(includeArchived: true);
-    // Referenced cat_transport was archived rather than deleted; unused cat_rent was deleted.
-    expect(allCats.any((c) => c.id == 'cat_transport' && c.isArchived), isTrue);
-    expect(allCats.any((c) => c.id == 'cat_rent'), isFalse);
-  });
-
-  test('upgrades v1 database to v2: adds 5 allowances, deletes unused removed categories, archives referenced ones', () async {
-    final tempPath =
-        '${await databaseFactoryFfi.getDatabasesPath()}/test_upgrade_v1_v2_${DateTime.now().microsecondsSinceEpoch}.db';
-    addTearDown(() async {
-      await databaseFactoryFfi.deleteDatabase(tempPath);
-    });
-
-    // Create a minimal v1 database with old categories and one transaction on cat_transport.
-    final v1 = await databaseFactoryFfi.openDatabase(
-      tempPath,
-      options: OpenDatabaseOptions(
-        version: 1,
-        onCreate: (rawDb, version) async {
-          await rawDb.execute(
-            'CREATE TABLE accounts (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, initial_balance_minor INTEGER NOT NULL DEFAULT 0, icon_code INTEGER NOT NULL, color_value INTEGER NOT NULL, is_archived INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0)',
-          );
-          await rawDb.execute(
-            'CREATE TABLE categories (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, icon_code INTEGER NOT NULL, color_value INTEGER NOT NULL, is_archived INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0)',
-          );
-          await rawDb.execute(
-            'CREATE TABLE transactions (id TEXT PRIMARY KEY, type TEXT NOT NULL, amount_minor INTEGER NOT NULL, account_id TEXT NOT NULL, to_account_id TEXT NULL, category_id TEXT NULL, date_millis INTEGER NOT NULL, note TEXT NOT NULL DEFAULT "", recurring_rule_id TEXT NULL, auto_post_batch_id TEXT NULL, created_at_millis INTEGER NOT NULL)',
-          );
-          await rawDb.execute(
-            'CREATE TABLE recurring_rules (id TEXT PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, amount_minor INTEGER NOT NULL, account_id TEXT NOT NULL, to_account_id TEXT NULL, category_id TEXT NULL, frequency TEXT NOT NULL, day_of_month INTEGER NOT NULL, second_day_of_month INTEGER NULL, next_run_millis INTEGER NOT NULL, is_active INTEGER NOT NULL DEFAULT 1, last_auto_posted_millis INTEGER NULL, note TEXT NOT NULL DEFAULT "")',
-          );
-          await rawDb.insert('accounts', <String, Object?>{
-            'id': 'acc_cash',
-            'name': 'Cash',
-            'type': 'cash',
-            'initial_balance_minor': 0,
-            'icon_code': 1,
-            'color_value': 0xFF2E7D32,
-            'is_archived': 0,
-            'sort_order': 0,
-          });
-          for (final id in <String>[
-            'cat_transport',
-            'cat_rent',
-            'cat_shopping',
-            'cat_fun',
-            'cat_care',
-          ]) {
             await rawDb.insert('categories', <String, Object?>{
-              'id': id,
-              'name': id,
+              'id': 'cat_transport',
+              'name': 'Transport',
               'type': 'expense',
               'icon_code': 1,
-              'color_value': 0xFF000000,
+              'color_value': 0xFF1565C0,
               'is_archived': 0,
               'sort_order': 0,
             });
-          }
-          await rawDb.insert('transactions', <String, Object?>{
-            'id': 'tx_legacy',
-            'type': 'expense',
-            'amount_minor': 5000,
-            'account_id': 'acc_cash',
-            'category_id': 'cat_transport',
-            'date_millis': DateTime(2026, 11, 29).millisecondsSinceEpoch,
-            'note': 'Grab',
-            'created_at_millis': DateTime(2026, 11, 29).millisecondsSinceEpoch,
-          });
-        },
-      ),
-    );
-    await v1.close();
+          },
+        ),
+      );
+      await v1.close();
 
-    final upgradedDb = AppDatabase(
-      databaseFactoryOverride: databaseFactoryFfi,
-      databasePathOverride: tempPath,
-    );
-    addTearDown(() async => upgradedDb.close());
-    final upgradedCatRepo = CategoryRepository(appDatabase: upgradedDb);
+      final upgradedDb = AppDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        databasePathOverride: tempPath,
+      );
+      addTearDown(() async => upgradedDb.close());
+      final upgradedCatRepo = CategoryRepository(appDatabase: upgradedDb);
+      final upgradedAccRepo = AccountRepository(appDatabase: upgradedDb);
 
-    final activeCats = await upgradedCatRepo.getCategories();
-    final activeNames = activeCats.map((c) => c.name).toSet();
-    expect(
-      activeNames,
-      containsAll(<String>[
-        'Allowance - Kurt',
-        'Allowance - Kane',
-        'Allowance - Kirsten',
-        'Allowance - Kylie',
-        'Allowance - Sam',
-      ]),
-    );
-    expect(activeCats.any((c) => c.id == 'cat_transport'), isFalse);
+      final accounts = await upgradedAccRepo.getAccounts();
+      expect(accounts.single.id, 'acc_cash');
+      expect(accounts.single.brandKey, isNull);
 
-    final allCats = await upgradedCatRepo.getCategories(includeArchived: true);
-    // Referenced cat_transport was archived rather than deleted; unused cat_rent was deleted.
-    expect(allCats.any((c) => c.id == 'cat_transport' && c.isArchived), isTrue);
-    expect(allCats.any((c) => c.id == 'cat_rent'), isFalse);
-  });
+      final activeCats = await upgradedCatRepo.getCategories();
+      final activeIds = activeCats.map((c) => c.id).toSet();
+      expect(activeIds, containsAll(<String>['cat_transport', 'cat_loans']));
+    },
+  );
 }

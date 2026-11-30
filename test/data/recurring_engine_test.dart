@@ -36,34 +36,34 @@ void main() {
   });
 
   test(
-    'auto-posts due semi-monthly 13/28 rules and atomically undoes batch',
+    'auto-posts due semi-monthly 15/30 rules and atomically undoes batch',
     () async {
-      final originalNextRun = DateTime(2026, 11, 13);
+      final originalNextRun = DateTime(2026, 11, 15);
       final rule = RecurringRule(
         id: 'rec_payday',
         title: 'Payday Salary',
         type: TransactionType.income,
         amountMinor: 2500000,
-        accountId: 'acc_bpi',
+        accountId: 'acc_bank',
         categoryId: 'cat_salary',
         frequency: RecurrenceFrequency.semiMonthly,
-        dayOfMonth: 13,
-        secondDayOfMonth: 28,
+        dayOfMonth: 15,
+        secondDayOfMonth: 30,
         nextRunDate: originalNextRun,
       );
       await recurringRepo.upsert(rule);
 
-      // App opens on Nov 29 -> should post Nov 13 and Nov 28, advancing nextRun to Dec 13.
+      // App opens on Dec 1 -> should post Nov 15 and Nov 30, advancing nextRun to Dec 15.
       final result = await engine.processDueRules(
-        DateTime(2026, 11, 29, 9, 30),
+        DateTime(2026, 12, 1, 9, 30),
       );
       expect(result, isNotNull);
       expect(result!.postedTransactions.length, 2);
-      expect(result.postedTransactions[0].date, DateTime(2026, 11, 13));
-      expect(result.postedTransactions[1].date, DateTime(2026, 11, 28));
+      expect(result.postedTransactions[0].date, DateTime(2026, 11, 15));
+      expect(result.postedTransactions[1].date, DateTime(2026, 11, 30));
 
       final updatedRules = await recurringRepo.getRules();
-      expect(updatedRules.single.nextRunDate, DateTime(2026, 12, 13));
+      expect(updatedRules.single.nextRunDate, DateTime(2026, 12, 15));
 
       final txsAfterPost = await transactionRepo.getTransactions();
       expect(txsAfterPost.length, 2);

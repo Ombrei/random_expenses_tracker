@@ -25,8 +25,8 @@ class SettingsRepository {
       cycleType: BudgetCycleType.fromStorageKey(
         map[DbSettingsKeys.cycleType] ?? 'semi_monthly',
       ),
-      payday1: int.tryParse(map[DbSettingsKeys.payday1] ?? '') ?? 13,
-      payday2: int.tryParse(map[DbSettingsKeys.payday2] ?? '') ?? 28,
+      payday1: int.tryParse(map[DbSettingsKeys.payday1] ?? '') ?? 15,
+      payday2: int.tryParse(map[DbSettingsKeys.payday2] ?? '') ?? 30,
       monthStartDay: int.tryParse(map[DbSettingsKeys.monthStartDay] ?? '') ?? 1,
     );
   }

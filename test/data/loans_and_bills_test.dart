@@ -90,7 +90,7 @@ void main() {
         paidInstallments: 0,
         dueDayOfMonth: 15,
         nextDueDate: DateTime(2026, 12, 15),
-        defaultAccountId: 'acc_bpi',
+        defaultAccountId: 'acc_bank',
         createdAt: DateTime(2026, 11, 29),
       );
       await loanRepo.upsert(loan);
@@ -100,7 +100,7 @@ void main() {
         loan: loan,
         amountMinor: 300000,
         date: DateTime(2026, 12, 14),
-        accountId: 'acc_bpi',
+        accountId: 'acc_bank',
         logAsExpense: true,
       );
       expect(afterFirst.paidMinor, 300000);
@@ -111,15 +111,15 @@ void main() {
 
       // Wallet balance deducted
       final balances = await accountRepo.getAccountsWithBalances();
-      final bpi = balances.firstWhere((a) => a.account.id == 'acc_bpi');
-      expect(bpi.balanceMinor, -300000);
+      final bank = balances.firstWhere((a) => a.account.id == 'acc_bank');
+      expect(bank.balanceMinor, -300000);
 
       // 2nd payment finishes the loan
       final afterSecond = await loanRepo.recordPayment(
         loan: afterFirst,
         amountMinor: 300000,
         date: DateTime(2027, 1, 14),
-        accountId: 'acc_bpi',
+        accountId: 'acc_bank',
         logAsExpense: true,
       );
       expect(afterSecond.isPaidOff, isTrue);
@@ -141,7 +141,7 @@ void main() {
         amountMinor: 320000,
         dueDayOfMonth: 20,
         nextDueDate: DateTime(2026, 12, 20),
-        defaultAccountId: 'acc_unionbank',
+        defaultAccountId: 'acc_ewallet',
       );
       await billRepo.upsert(bill);
 
@@ -149,7 +149,7 @@ void main() {
         bill: bill,
         paidAmountMinor: 345050,
         date: DateTime(2026, 12, 18),
-        accountId: 'acc_unionbank',
+        accountId: 'acc_ewallet',
         logAsExpense: true,
         note: 'Dec billing',
       );
@@ -158,8 +158,8 @@ void main() {
       expect(updated.lastPaidAmountMinor, 345050);
 
       final balances = await accountRepo.getAccountsWithBalances();
-      final ub = balances.firstWhere((a) => a.account.id == 'acc_unionbank');
-      expect(ub.balanceMinor, -345050);
+      final ewallet = balances.firstWhere((a) => a.account.id == 'acc_ewallet');
+      expect(ewallet.balanceMinor, -345050);
     },
   );
 }
