@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'db_constants.dart';
 
@@ -21,10 +23,14 @@ class AppDatabase {
     if (existing != null && existing.isOpen) {
       return existing;
     }
-    final factory = _databaseFactoryOverride ?? databaseFactory;
+    final factory =
+        _databaseFactoryOverride ??
+        (kIsWeb ? databaseFactoryFfiWeb : databaseFactory);
     final String path;
     if (_databasePathOverride != null) {
       path = _databasePathOverride;
+    } else if (kIsWeb) {
+      path = _dbFileName;
     } else {
       final dbDir = await factory.getDatabasesPath();
       path = p.join(dbDir, _dbFileName);

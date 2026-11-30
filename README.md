@@ -33,9 +33,9 @@ An offline-first personal finance tracker built with **Flutter**, **Material 3**
 - **Configurable Currency & Theme:** Defaults to **PHP (`₱`)** with configurable currencies and **Material 3** Light, Dark, and System themes.
 
 ## Tech Stack
-- **Framework:** Flutter (Dart) with Material 3 (`material_ui`)
+- **Framework:** Flutter (Dart) with Material 3 (`material_ui`) — Android & Web/PWA (iPhone Safari "Add to Home Screen")
 - **Architecture:** Layered MVVM (`ChangeNotifier` + `provider`) & Repository pattern
-- **Database:** Local SQLite (`sqflite`) with versioned schema migrations and `sqflite_common_ffi` for automated testing
+- **Database:** Local SQLite (`sqflite` on mobile, `sqflite_common_ffi_web` / IndexedDB on Web/PWA) with versioned schema migrations and `sqflite_common_ffi` for automated testing
 - **Charts & Utilities:** `fl_chart`, `intl`, `csv`, `file_picker`, `path_provider`, `share_plus`, `uuid`, `flutter_launcher_icons`
 
 ## Getting Started
@@ -45,6 +45,8 @@ flutter pub get
 dart analyze --fatal-infos lib test
 flutter test
 flutter build apk --release
+flutter build web --release
 ```
 
-The built release APK is output to `build/app/outputs/flutter-apk/app-release.apk`.
+- The built Android release APK is output to `build/app/outputs/flutter-apk/app-release.apk`.
+- The built Web/PWA bundle is output to `build/web` (deployable to GitHub Pages via `.github/workflows/deploy-web.yml` and installable on iPhone via Safari → **Share** → **Add to Home Screen**).

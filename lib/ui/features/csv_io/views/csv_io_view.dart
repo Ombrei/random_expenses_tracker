@@ -1,10 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -52,15 +50,15 @@ class _CsvIoViewState extends State<CsvIoView> {
         tags: appState.tags,
       );
 
-      final dir = await getTemporaryDirectory();
       final stamp = DateTime.now().toIso8601String().split('T').first;
-      final filePath = p.join(dir.path, 'finance_tracker_$stamp.csv');
-      final file = File(filePath);
-      await file.writeAsString(csvText);
+      final fileName = 'finance_tracker_$stamp.csv';
+      final bytes = Uint8List.fromList(utf8.encode(csvText));
 
       await SharePlus.instance.share(
         ShareParams(
-          files: <XFile>[XFile(filePath, mimeType: 'text/csv')],
+          files: <XFile>[
+            XFile.fromData(bytes, name: fileName, mimeType: 'text/csv'),
+          ],
           text:
               'Personal Finance Tracker CSV Export (${allTransactions.length} transactions)',
         ),
@@ -69,7 +67,7 @@ class _CsvIoViewState extends State<CsvIoView> {
       if (!mounted) return;
       setState(() {
         _statusMessage =
-            'Exported ${allTransactions.length} transactions to ${p.basename(filePath)}.';
+            'Exported ${allTransactions.length} transactions to $fileName.';
       });
     } catch (e) {
       if (!mounted) return;
@@ -94,14 +92,9 @@ class _CsvIoViewState extends State<CsvIoView> {
       if (result == null || result.files.isEmpty) return;
 
       final file = result.files.first;
-      final String content;
-      if (file.bytes != null) {
-        content = utf8.decode(file.bytes!, allowMalformed: true);
-      } else if (file.path != null) {
-        content = await File(file.path!).readAsString();
-      } else {
-        return;
-      }
+      final bytes = file.bytes;
+      if (bytes == null) return;
+      final content = utf8.decode(bytes, allowMalformed: true);
 
       if (!mounted) return;
       final appState = context.read<AppState>();
